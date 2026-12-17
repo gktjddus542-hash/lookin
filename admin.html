@@ -52,6 +52,8 @@ tr.r{cursor:pointer}tr.r:hover td{background:#e9e8e5}
 .f small{display:block;color:#888;font-size:12px;margin-top:6px;line-height:1.6}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{appearance:none;border:1.5px solid #111;background:transparent;padding:8px 12px;cursor:pointer;font:inherit;font-size:13px}.seg button.on{background:#111;color:#fff}
+.ratio3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ratio3 label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#444}.ratio3 input{width:100%;font-family:'IBM Plex Mono';font-size:18px;padding:8px 10px}
+.prev{display:flex;gap:14px;align-items:flex-end;margin-top:12px}.prev img{width:96px;aspect-ratio:3/4;object-fit:cover;background:#e4e3df;border:1px solid var(--line);flex:none}.prev small{margin:0}
 .link{display:flex;gap:8px;align-items:center}.link input{flex:1;font-family:'IBM Plex Mono';font-size:11px;background:#fbfbfa}
 .actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:18px;justify-content:space-between}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111;color:#fff;padding:11px 16px;font-size:13px;opacity:0;transition:.25s;z-index:20;pointer-events:none}.toast.on{opacity:1}
@@ -61,22 +63,24 @@ tr.r{cursor:pointer}tr.r:hover td{background:#e9e8e5}
 </style></head><body>
 <header><span>LOOK-IN · ADMIN</span><span><a href="./" target="_blank" rel="noopener">검사 페이지 ↗</a></span></header>
 
-<section class="login" id="v-login"><p class="mono" style="font-size:10px;letter-spacing:.18em;color:#666">CONSULTANT ONLY</p><h1 class="wide">Mood file<br>admin</h1>
+<section class="login" id="v-login"><p class="mono" style="font-size:10px;letter-spacing:.18em;color:#666">LOOKIVE STAFF ONLY</p><h1 class="wide">Mood file<br>admin</h1>
 <form id="f-login"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호"><button class="btn" type="submit">들어가기</button></form><p class="err" id="err"></p></section>
 
 <div class="wrap hide" id="v-main">
-<div class="stats"><div><span>TOTAL</span><b id="s-total">0</b></div><div><span>TODAY</span><b id="s-today">0</b></div><div><span>TOP MOOD</span><b id="s-top" style="font-size:18px;margin-top:12px">-</b></div><div><span>FINAL REPORT</span><b id="s-rep">0</b></div></div>
+<div class="stats"><div><span>TOTAL</span><b id="s-total">0</b></div><div><span>TODAY</span><b id="s-today">0</b></div><div><span>TOP MOOD</span><b id="s-top" style="font-size:18px;margin-top:12px">-</b></div><div><span>COORDI BOOK</span><b id="s-rep">0</b></div></div>
 <div class="dist"><p>MOOD DISTRIBUTION</p><div id="dist"></div></div>
 <div class="tools"><input id="q" placeholder="이름 검색" aria-label="이름 검색"><select id="fm" aria-label="무드"><option value="">전체 무드</option></select><select id="fs" aria-label="상태"><option value="">전체 상태</option></select><button class="btn ghost" id="b-csv">CSV ↓</button><button class="btn ghost" id="b-ref">↻ 새로고침</button></div>
-<table><thead><tr><th>DATE</th><th>NAME</th><th>MAIN</th><th>SUB</th><th>BODY · COLOR</th><th>STATUS</th></tr></thead><tbody id="tb"></tbody></table>
+<table><thead><tr><th>DATE</th><th>NAME</th><th>MAIN</th><th>SUB</th><th>BODY ANALYSIS</th><th>STATUS</th></tr></thead><tbody id="tb"></tbody></table>
 </div>
 
 <div id="dw"><div class="shade" data-close></div><aside class="drawer" aria-label="상세"><div id="dbody"></div></aside></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="js/data.js?v=1"></script><script src="js/api.js?v=1"></script>
+<script src="js/data.js?v=2"></script><script src="js/api.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s);
-const STATUS=['신규','연락함','상담 예정','상담 완료','보류'];
+const STATUS=['신규','연락함','체형 분석 예정','코디북 완료','보류'];
+const OLDST={'상담 예정':'체형 분석 예정','상담 완료':'코디북 완료'};
+const nrm=r=>{if(OLDST[r.status])r.status=OLDST[r.status];return r};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let PW=sessionStorage.getItem('lookin-pw')||'',ROWS=[],CUR=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)}
@@ -88,25 +92,25 @@ STATUS.forEach(s=>$('#fs').insertAdjacentHTML('beforeend','<option>'+s+'</option
 
 async function login(pw){$('#err').textContent='확인 중…';
  try{const r=await api({action:'list',pw});if(!r.ok){$('#err').textContent=r.error==='unauthorized'?'비밀번호가 맞지 않아요.':'불러오지 못했어요: '+(r.error||'');sessionStorage.removeItem('lookin-pw');return}
-  PW=pw;sessionStorage.setItem('lookin-pw',pw);ROWS=r.rows;$('#v-login').classList.add('hide');$('#v-main').classList.remove('hide');render()}
+  PW=pw;sessionStorage.setItem('lookin-pw',pw);ROWS=r.rows.map(nrm);$('#v-login').classList.add('hide');$('#v-main').classList.remove('hide');render()}
  catch(e){$('#err').textContent='서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'}}
 $('#f-login').addEventListener('submit',e=>{e.preventDefault();login($('#pw').value)});
-async function refresh(){try{const r=await api({action:'list',pw:PW});if(r.ok){ROWS=r.rows;render();toast('새로고침했어요.')}else toast('불러오지 못했어요.')}catch(e){toast('서버 연결 실패')}}
+async function refresh(){try{const r=await api({action:'list',pw:PW});if(r.ok){ROWS=r.rows.map(nrm);render();toast('새로고침했어요.')}else toast('불러오지 못했어요.')}catch(e){toast('서버 연결 실패')}}
 function render(){
  const today=new Date().toDateString(),cnt={};ROWS.forEach(r=>cnt[r.main]=(cnt[r.main]||0)+1);
  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
  $('#s-total').textContent=ROWS.length;$('#s-today').textContent=ROWS.filter(r=>new Date(r.at).toDateString()===today).length;
- $('#s-top').textContent=top?T[top].en:'-';$('#s-rep').textContent=ROWS.filter(r=>r.body&&r.tone).length;
+ $('#s-top').textContent=top?T[top].en:'-';$('#s-rep').textContent=ROWS.filter(r=>parseBody(r.body)).length;
  const mx=Math.max(1,...Object.values(cnt));
  $('#dist').innerHTML=Object.keys(T).map(t=>'<div class="dr '+(t==top?'top':'')+'"><span>'+T[t].code+' '+T[t].en+'</span><em><i style="width:'+((cnt[t]||0)/mx*100)+'%"></i></em><span>'+(cnt[t]||0)+'</span></div>').join('');
  const q=$('#q').value.trim(),fm=$('#fm').value,fs=$('#fs').value;
  const rows=ROWS.filter(r=>(!q||r.name.includes(q))&&(!fm||String(r.main)===fm)&&(!fs||r.status===fs));
- $('#tb').innerHTML=rows.length?rows.map(r=>'<tr class="r" data-id="'+esc(r.id)+'"><td class="mono" style="font-size:12px">'+fmt(r.at)+'</td><td><b>'+esc(r.name)+'</b></td><td><span class="tagm">'+T[r.main].code+' '+T[r.main].en+'</span></td><td class="mono" style="font-size:11px">'+T[r.sub].en+'</td><td class="rep '+(r.body&&r.tone?'ok':'')+'">'+(r.body?BODY[r.body].kr:'골격 -')+' · '+(r.tone&&TONES[r.tone]?TONES[r.tone].kr:'톤 -')+'</td><td class="st '+(r.status==='상담 완료'?'done':'')+'">'+esc(r.status)+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">응답이 없어요.</td></tr>';
+ $('#tb').innerHTML=rows.length?rows.map(r=>'<tr class="r" data-id="'+esc(r.id)+'"><td class="mono" style="font-size:12px">'+fmt(r.at)+'</td><td><b>'+esc(r.name)+'</b></td><td><span class="tagm">'+T[r.main].code+' '+T[r.main].en+'</span></td><td class="mono" style="font-size:11px">'+T[r.sub].en+'</td><td class="rep '+(parseBody(r.body)?'ok':'')+'">'+(parseBody(r.body)?parseBody(r.body).str:'체형 -')+(r.tone&&TONES[r.tone]?' · '+TONES[r.tone].kr:'')+'</td><td class="st '+(r.status==='코디북 완료'?'done':'')+'">'+esc(r.status)+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">응답이 없어요.</td></tr>';
 }
 ['q','fm','fs'].forEach(i=>$('#'+i).addEventListener('input',render));
 $('#b-ref').onclick=refresh;
-$('#b-csv').onclick=()=>{const H=['제출시각','이름','대표무드','서브무드','골격','컬러톤','코디','상태','메모','리포트코멘트','결과링크'].concat(Object.keys(T).map(t=>T[t].en));
- const L=ROWS.map(r=>{const sc=score(r.answers);return [new Date(r.at).toLocaleString('ko-KR'),r.name,T[r.main].en,T[r.sub].en,r.body?BODY[r.body].kr:'',r.tone&&TONES[r.tone]?TONES[r.tone].kr:'',r.gender==='m'?'남':r.gender==='w'?'여':'',r.status,r.memo,r.comment,linkOf(r)].concat(Object.keys(T).map(t=>sc.s[t]))});
+$('#b-csv').onclick=()=>{const H=['제출시각','이름','대표무드','서브무드','체형 분석','컬러톤','코디 기준','상태','메모','코디북 노트','결과링크'].concat(Object.keys(T).map(t=>T[t].en));
+ const L=ROWS.map(r=>{const sc=score(r.answers);return [new Date(r.at).toLocaleString('ko-KR'),r.name,T[r.main].en,T[r.sub].en,bodyLabel(parseBody(r.body)),r.tone&&TONES[r.tone]?TONES[r.tone].kr:'',r.gender==='m'?'남':r.gender==='w'?'여':'',r.status,r.memo,r.comment,linkOf(r)].concat(Object.keys(T).map(t=>sc.s[t]))});
  const csv='\ufeff'+[H].concat(L).map(a=>a.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lookin-'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
 $('#tb').addEventListener('click',e=>{const tr=e.target.closest('tr.r');if(tr)openD(tr.dataset.id)});
@@ -114,25 +118,34 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeD
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 function closeD(){$('#dw').classList.remove('open');CUR=null}
 function openD(id){const r=ROWS.find(x=>x.id===id);if(!r)return;CUR=JSON.parse(JSON.stringify(r));drawD();$('#dw').classList.add('open')}
-function drawD(){const r=CUR,sc=score(r.answers),m=T[r.main];
+function bval(){const o={};let s=0;document.querySelectorAll('[data-b]').forEach(i=>{const n=Math.max(0,Math.min(100,Math.round(Number(i.value)||0)));o[i.dataset.b]=n;s+=n});return{sum:s,bp:parseBody(['S','W','N'].filter(k=>o[k]>0).map(k=>k+o[k]).join(' '))}}
+function bsum(){const el=$('#d-bsum');if(!el||!CUR)return;const v=bval(),g=CUR.gender==='m'?'m':'w',img=$('#d-img'),it=$('#d-imgt');
+ el.textContent=!v.bp?'비워 두면 결과 링크는 무드 분석까지만 보여요.':v.sum!==100?'합계 '+v.sum+' · 저장하면 100 기준으로 환산돼요 ('+bodyLabel(v.bp)+').':bodyLabel(v.bp)+' → 코디 이미지는 '+BODY[v.bp.main].kr+' 기준'+(v.bp.sub?', '+BODY[v.bp.sub].kr+' 팁도 함께 보여 줘요.':'으로 보여요.');
+ if(v.bp){img.src=BOOK_IMG(g,CUR.main,v.bp.main);img.style.visibility='visible';it.textContent='코디북 이미지 미리보기 · '+T[CUR.main].en.replace('THE ','')+' × '+BODY[v.bp.main].en+(CUR.gender?'':' (기준이 비어 있으면 참가자가 여성/남성을 바꿔 볼 수 있어요)')}
+ else{img.removeAttribute('src');img.style.visibility='hidden';it.textContent='체형 분석을 입력하면 코디 이미지 미리보기가 나와요.'}}
+function drawD(){const r=CUR,sc=score(r.answers),m=T[r.main],bp=parseBody(r.body);
  const opt=(arr,val)=>arr.map(([v,t])=>'<option value="'+v+'"'+(v===val?' selected':'')+'>'+t+'</option>').join('');
  $('#dbody').innerHTML='<div class="dh"><span class="mono">FILE No.'+esc(String(r.id).slice(-6).toUpperCase())+'</span><span><button class="btn ghost" data-close>닫기 ✕</button></span></div>'+
  '<div class="kv"><div><span>NAME</span><b>'+esc(r.name)+'</b></div><div><span>SUBMITTED</span>'+new Date(r.at).toLocaleString('ko-KR')+'</div></div>'+
  '<div class="res"><span class="mono" style="font-size:10px;letter-spacing:.14em;color:#777">MAIN · SUB MOOD</span><h3 class="wide">'+m.en+'</h3><p>'+m.kr+' · '+m.line+' / 서브 '+T[r.sub].en+'</p><p class="mono" style="font-size:11px;margin-top:10px;color:#666">'+sc.rank.map(t=>T[t].en.replace('THE ','')+' '+sc.s[t]).join(' · ')+'</p></div>'+
- '<div class="f"><p class="l">01 · 골격 (1:1 진단)</p><div class="seg" data-f="body">'+[['','미입력'],['S','스트레이트'],['W','웨이브'],['N','내추럴']].map(([v,t])=>'<button type="button" data-v="'+v+'" class="'+(r.body===v?'on':'')+'">'+t+'</button>').join('')+'</div></div>'+
- '<div class="f"><label for="d-tone">02 · 퍼스널컬러 12톤</label><select id="d-tone" style="width:100%"><option value="">미입력</option>'+opt(TONE_ORDER.map(k=>[k,TONES[k].kr+' · '+TONES[k].en]),r.tone)+'</select></div>'+
- '<div class="f"><p class="l">03 · 코디북 기준</p><div class="seg" data-f="gender">'+[['','참가자 선택'],['w','여성'],['m','남성']].map(([v,t])=>'<button type="button" data-v="'+v+'" class="'+(r.gender===v?'on':'')+'">'+t+'</button>').join('')+'</div><small>리포트를 열면 이 기준의 코디 이미지가 먼저 보여요.</small></div>'+
- '<div class="f"><label for="d-comment">04 · 리포트 코멘트 (참가자에게 보임)</label><textarea id="d-comment" maxlength="2000" placeholder="1:1 세션에서 나눈 핵심 조언">'+esc(r.comment)+'</textarea></div>'+
+ '<div class="f"><p class="l">01 · 체형 분석 (골격 비율 · 합 100)</p><div class="ratio3">'+['S','W','N'].map(k=>'<label><span>'+BODY[k].kr+'</span><input type="number" min="0" max="100" step="5" inputmode="numeric" data-b="'+k+'" value="'+(bp?bp.r[k]:0)+'" aria-label="'+BODY[k].kr+' 비율"></label>').join('')+'</div>'+
+ '<div class="seg" id="d-pre" style="margin-top:10px">'+[['S100','스트레이트 100'],['W100','웨이브 100'],['N100','내추럴 100'],['','비우기']].map(([v,t])=>'<button type="button" data-p="'+v+'">'+t+'</button>').join('')+'</div><small id="d-bsum"></small></div>'+
+ '<div class="f"><label for="d-tone">02 · 퍼스널컬러 12톤 (선택)</label><select id="d-tone" style="width:100%"><option value="">미입력</option>'+opt(TONE_ORDER.map(k=>[k,TONES[k].kr+' · '+TONES[k].en]),r.tone)+'</select><small>입력하면 코디북 팔레트가 이 톤으로 바뀌어요. 비워 두면 무드 팔레트로 보여요.</small></div>'+
+ '<div class="f"><p class="l">03 · 코디 이미지 기준</p><div class="seg" data-f="gender">'+[['','참가자 선택'],['w','여성'],['m','남성']].map(([v,t])=>'<button type="button" data-v="'+v+'" class="'+(r.gender===v?'on':'')+'">'+t+'</button>').join('')+'</div><div class="prev"><img id="d-img" alt="코디 이미지 미리보기"><small id="d-imgt"></small></div></div>'+
+ '<div class="f"><label for="d-comment">04 · 코디북 노트 (참가자에게 보임 · 선택)</label><textarea id="d-comment" maxlength="2000" placeholder="코디북에 함께 보여 줄 한마디">'+esc(r.comment)+'</textarea></div>'+
  '<div class="f grid2"><div><label for="d-status" style="display:block;font-family:IBM Plex Mono;font-size:10px;letter-spacing:.14em;color:#555;margin-bottom:8px">상태</label><select id="d-status">'+opt(STATUS.map(s=>[s,s]),r.status)+'</select></div><div></div></div>'+
  '<div class="f"><label for="d-memo">내부 메모 (참가자에게 안 보임)</label><textarea id="d-memo" maxlength="2000" placeholder="연락 기록, 일정 등">'+esc(r.memo)+'</textarea></div>'+
- '<div class="f"><p class="l">결과 · 리포트 링크</p><div class="link"><input readonly value="'+esc(linkOf(r))+'" aria-label="리포트 링크"><button class="btn ghost" id="d-copy">복사</button><a class="btn ghost" href="'+esc(linkOf(r))+'" target="_blank" rel="noopener">열기 ↗</a></div><small>'+(r.body&&r.tone?'골격과 컬러가 입력되어 종합 리포트로 보여요.':'골격과 컬러를 모두 입력하면 이 링크가 종합 리포트로 바뀌어요.')+'</small></div>'+
+ '<div class="f"><p class="l">결과 · 코디북 링크</p><div class="link"><input readonly value="'+esc(linkOf(r))+'" aria-label="결과 링크"><button class="btn ghost" id="d-copy">복사</button><a class="btn ghost" href="'+esc(linkOf(r))+'" target="_blank" rel="noopener">열기 ↗</a></div><small>'+(bp?'체형 분석이 저장되어 이 링크가 코디북으로 열려요.':'체형 분석을 저장하면 이 링크가 코디북으로 열려요.')+'</small></div>'+
  '<div class="actions"><button class="btn danger" id="d-del">삭제</button><button class="btn" id="d-save">저장</button></div>';
- document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CUR[s.dataset.f]=b.dataset.v;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}));
+ document.querySelectorAll('.seg[data-f]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CUR[s.dataset.f]=b.dataset.v;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));bsum()}));
+ document.querySelectorAll('[data-b]').forEach(i=>i.addEventListener('input',bsum));
+ $('#d-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=parseBody(b.dataset.p);document.querySelectorAll('[data-b]').forEach(i=>i.value=p?p.r[i.dataset.b]:0);bsum()});
+ bsum();
  $('#d-copy').onclick=async()=>{try{await navigator.clipboard.writeText(linkOf(r));toast('링크를 복사했어요.')}catch(e){prompt('링크',linkOf(r))}};
  $('#d-save').onclick=save;$('#d-del').onclick=del;
 }
 async function save(){const b=$('#d-save');b.disabled=true;b.textContent='저장 중…';
- const f={body:CUR.body,tone:$('#d-tone').value,gender:CUR.gender,comment:$('#d-comment').value,status:$('#d-status').value,memo:$('#d-memo').value};
+ const bv=bval();const f={body:bv.bp?bv.bp.str:'',tone:$('#d-tone').value,gender:CUR.gender,comment:$('#d-comment').value,status:$('#d-status').value,memo:$('#d-memo').value};
  try{const r=await api({action:'update',pw:PW,id:CUR.id,f});if(r.ok){const i=ROWS.findIndex(x=>x.id===CUR.id);ROWS[i]=r.r;CUR=JSON.parse(JSON.stringify(r.r));render();drawD();toast('저장했어요.')}else{toast('저장 실패: '+(r.error||''));b.disabled=false;b.textContent='저장'}}
  catch(e){toast('서버 연결 실패');b.disabled=false;b.textContent='저장'}}
 async function del(){if(!confirm(CUR.name+' 님의 응답을 삭제할까요? 되돌릴 수 없어요.'))return;
