@@ -129,7 +129,7 @@ button{font:inherit;color:inherit}
 /* ---------- result ---------- */
 .rL{padding:28px 28px 24px!important;display:flex}
 .look{position:relative;display:flex;flex-direction:column;width:100%;height:100%;margin:0}
-.look img{flex:1 1 auto;min-height:0;width:100%;object-fit:cover;object-position:center 40%;background:#e4e3df;opacity:0;transition:opacity .6s}
+.look img{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;object-position:center;background:#e4e3df;opacity:0;transition:opacity .6s}
 .look img.ok{opacity:1}
 .gtog{display:flex;gap:0;align-self:flex-end;margin-bottom:10px;border:1.5px solid #111}
 .gtog button{appearance:none;border:0;background:transparent;font-family:'Archivo';font-stretch:125%;font-weight:700;font-size:10px;letter-spacing:.16em;padding:8px 14px;cursor:pointer}
@@ -235,7 +235,7 @@ button{font:inherit;color:inherit}
 .sh-t h1{font-size:30pt;line-height:1;margin:3mm 0 3mm;white-space:nowrap}
 .sh-g{flex:1 1 0;display:grid;grid-template-columns:46% 1fr;gap:9mm;min-height:0}
 .sh-l{display:flex;flex-direction:column;gap:4mm;min-height:0}
-.sh-l figure{margin:0;flex:1 1 0;min-height:0;display:flex;flex-direction:column}.sh-l img{display:block;flex:1 1 0;min-height:0;width:100%;object-fit:cover;object-position:center 42%;background:#eee}
+.sh-l figure{margin:0;flex:1 1 0;min-height:0;display:flex;flex-direction:column}.sh-l img{display:block;flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:center top;background:#fff}
 .sh-l figcaption{display:flex;justify-content:space-between;font-size:6pt;letter-spacing:.06em;color:#555;padding-top:1.5mm}
 .sh-fx{background:#111;color:#fbfbfa;padding:4mm 4.5mm}
 .sh-fx .lab{color:#9a9a96;font-size:6.5pt;margin-bottom:2mm}
@@ -287,7 +287,7 @@ button{font:inherit;color:inherit}
  .info .formwrap{padding-top:44px}
  .nametag{padding:18px 22px 16px 46px}.nametag:before{left:16px}
  .m-steps{display:block;margin-top:36px}.m-steps .kick{margin-bottom:10px}
- .look.m{display:flex;margin:28px 0 0}.look.m img{aspect-ratio:3/4;flex:none}
+ .look.m{display:flex;margin:28px 0 0}.look.m img{aspect-ratio:3/2;flex:none}
  .rR .r-tags{height:40px}
  .r-call q{font-size:11px}.r-call span{font-size:11px}
  .r-title{font-size:clamp(26px,8.4vw,44px)}
