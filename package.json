@@ -1,0 +1,9 @@
+{
+  "name": "lookin",
+  "private": true,
+  "type": "module",
+  "description": "LOOK-IN mood file: static site + Vercel API (Neon Postgres)",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
