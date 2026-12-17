@@ -1,5 +1,5 @@
-/* backend: Google Apps Script web app (responses saved to Google Sheets) */
-const API_URL='https://script.google.com/macros/s/AKfycbyhJKWIVMPb9e-el5aej-HfnstvPjibDMfaDxH6oudrYxmEmHK0eYHarDLSTLGeVu3g/exec';
+/* backend: Vercel Serverless Function + Neon Postgres */
+const API_URL=/vercel\.app$|^localhost$|^127\./.test(location.hostname)?'/api/lookin':'https://lookin-lilac.vercel.app/api/lookin';
 async function api(body){
  if(window.LOOKIN_MOCK)return window.LOOKIN_MOCK(body);
  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
